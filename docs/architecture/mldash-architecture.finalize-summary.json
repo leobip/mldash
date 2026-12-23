@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.candidate.json",
+    "sha256": "cce27bceda91f6e97b9ce914a95a6d1673a4370c129291508588425b2d443997",
+    "bytes": 13047
+  },
+  "artifact": {
+    "path": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.html",
+    "sha256": "fc3eb24d5886eaf679c8052cec16f4b67c3ba4f8d5d3204468de2b2f26863af9",
+    "bytes": 867155
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.finalize.json",
+    "summaryReceipt": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-04T09:32:39.431Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6553,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

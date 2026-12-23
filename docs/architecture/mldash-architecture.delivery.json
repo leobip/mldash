@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "75e44115-f045-4253-90fd-bed55415ac7f",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.candidate.json",
+  "output": "/Users/A200223331/Documents/work/leobip/mldash/docs/architecture/mldash-architecture.html",
+  "specification": {
+    "sha256": "cce27bceda91f6e97b9ce914a95a6d1673a4370c129291508588425b2d443997",
+    "bytes": 13047
+  },
+  "artifact": {
+    "sha256": "fc3eb24d5886eaf679c8052cec16f4b67c3ba4f8d5d3204468de2b2f26863af9",
+    "bytes": 867155
+  }
+}

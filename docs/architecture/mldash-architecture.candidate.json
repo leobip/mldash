@@ -1,0 +1,604 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "mldash: read-only GPU visibility server for Kubernetes",
+    "locale": "en",
+    "output": "docs/architecture/mldash-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "git@github.com:leobip/mldash.git",
+      "link_mode": "local-only",
+      "revision": "3e3179925e3c1401affb43f918672c7e13fb99fe"
+    },
+    "views": [
+      {
+        "id": "request_path",
+        "label": "Request path",
+        "focus": [
+          "user",
+          "http",
+          "tmpl",
+          "store"
+        ],
+        "note": "Browser or curl to the cache; no cluster call per request."
+      },
+      {
+        "id": "collection",
+        "label": "Data collection",
+        "focus": [
+          "nodes_ref",
+          "podnodes",
+          "workloads",
+          "nb_informer",
+          "quota_ref",
+          "store",
+          "kube_api"
+        ],
+        "note": "Four 30s List loops plus one Notebook informer fill the cache."
+      },
+      {
+        "id": "access",
+        "label": "Cluster access",
+        "focus": [
+          "rbac",
+          "kube_api",
+          "bootstrap"
+        ],
+        "note": "Read-only ClusterRole; kubeconfig or in-cluster client built at start."
+      },
+      {
+        "id": "delivery",
+        "label": "Build and publish",
+        "focus": [
+          "ci",
+          "registry"
+        ],
+        "note": "Only the image build is in the repo; no deploy manifest."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Browser / curl",
+      "sublabel": "dashboard + JSON",
+      "pos": [
+        40,
+        299
+      ],
+      "size": [
+        110,
+        62
+      ],
+      "sources": [
+        {
+          "path": "internal/api/router.go",
+          "line": 15,
+          "end_line": 24,
+          "label": "public routes"
+        }
+      ]
+    },
+    {
+      "id": "http",
+      "type": "backend",
+      "label": "HTTP API",
+      "sublabel": "/ /api/* /health",
+      "pos": [
+        250,
+        289
+      ],
+      "size": [
+        150,
+        82
+      ],
+      "sources": [
+        {
+          "path": "internal/api/router.go",
+          "line": 9,
+          "end_line": 26,
+          "label": "chi router"
+        },
+        {
+          "path": "internal/api/handlers.go",
+          "line": 57,
+          "end_line": 174,
+          "label": "Index handler"
+        },
+        {
+          "path": "internal/api/handlers.go",
+          "line": 391,
+          "end_line": 399,
+          "label": "writeJSON"
+        }
+      ]
+    },
+    {
+      "id": "tmpl",
+      "type": "frontend",
+      "label": "Dashboard page",
+      "sublabel": "index.html go:embed",
+      "pos": [
+        250,
+        120
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "sources": [
+        {
+          "path": "web/embed.go",
+          "line": 5,
+          "end_line": 6,
+          "label": "go:embed"
+        },
+        {
+          "path": "cmd/server/main.go",
+          "line": 83,
+          "end_line": 114,
+          "label": "template parse"
+        },
+        {
+          "path": "web/templates/index.html",
+          "line": 5,
+          "label": "meta refresh 30s"
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Cache Store",
+      "sublabel": "in-memory, RWMutex",
+      "pos": [
+        500,
+        255
+      ],
+      "size": [
+        140,
+        150
+      ],
+      "sources": [
+        {
+          "path": "internal/cache/store.go",
+          "line": 10,
+          "end_line": 28,
+          "label": "Store maps"
+        }
+      ]
+    },
+    {
+      "id": "nodes_ref",
+      "type": "backend",
+      "label": "Node refresher",
+      "sublabel": "30s, nodes + pods",
+      "pos": [
+        770,
+        79
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "internal/watchers/nodes.go",
+          "line": 18,
+          "end_line": 61,
+          "label": "refreshNodes"
+        }
+      ]
+    },
+    {
+      "id": "podnodes",
+      "type": "backend",
+      "label": "Pod-node refresher",
+      "sublabel": "30s, prefix ns pods",
+      "pos": [
+        770,
+        189
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "internal/watchers/podnodes.go",
+          "line": 18,
+          "end_line": 55,
+          "label": "refreshPodNodes"
+        }
+      ]
+    },
+    {
+      "id": "workloads",
+      "type": "backend",
+      "label": "GPU workload refresher",
+      "sublabel": "30s, non-notebook pods",
+      "pos": [
+        770,
+        299
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "internal/watchers/gpuworkloads.go",
+          "line": 20,
+          "end_line": 63,
+          "label": "refreshGPUWorkloads"
+        }
+      ]
+    },
+    {
+      "id": "nb_informer",
+      "type": "backend",
+      "label": "Notebook informer",
+      "sublabel": "dynamic, push events",
+      "pos": [
+        770,
+        409
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "internal/watchers/notebooks.go",
+          "line": 23,
+          "end_line": 50,
+          "label": "handlers"
+        },
+        {
+          "path": "cmd/server/main.go",
+          "line": 67,
+          "end_line": 77,
+          "label": "start + sync"
+        }
+      ]
+    },
+    {
+      "id": "quota_ref",
+      "type": "backend",
+      "label": "Quota refresher",
+      "sublabel": "30s, per notebook ns",
+      "pos": [
+        770,
+        519
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "internal/watchers/resourcequotas.go",
+          "line": 22,
+          "end_line": 57,
+          "label": "refreshResourceQuotas"
+        },
+        {
+          "path": "cmd/server/main.go",
+          "line": 80,
+          "end_line": 81,
+          "label": "after notebook sync"
+        }
+      ]
+    },
+    {
+      "id": "kube_api",
+      "type": "external",
+      "label": "Kubernetes API",
+      "sublabel": "core + kubeflow.org",
+      "pos": [
+        1070,
+        255
+      ],
+      "size": [
+        120,
+        150
+      ],
+      "sources": [
+        {
+          "path": "cmd/server/main.go",
+          "line": 32,
+          "end_line": 55,
+          "label": "clientset + dynamic"
+        }
+      ]
+    },
+    {
+      "id": "rbac",
+      "type": "security",
+      "label": "Read-only RBAC",
+      "sublabel": "ClusterRole + SA",
+      "pos": [
+        1070,
+        519
+      ],
+      "size": [
+        120,
+        62
+      ],
+      "sources": [
+        {
+          "path": "deploy/rbac.yaml",
+          "line": 33,
+          "end_line": 58,
+          "label": "role + binding"
+        }
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "type": "backend",
+      "label": "Bootstrap",
+      "sublabel": "main.go, env config",
+      "pos": [
+        250,
+        519
+      ],
+      "size": [
+        150,
+        62
+      ],
+      "sources": [
+        {
+          "path": "cmd/server/main.go",
+          "line": 29,
+          "end_line": 65,
+          "label": "config + clients"
+        },
+        {
+          "path": "internal/config/config.go",
+          "line": 23,
+          "end_line": 35,
+          "label": "Load"
+        },
+        {
+          "path": "cmd/server/main.go",
+          "line": 115,
+          "end_line": 140,
+          "label": "serve + shutdown"
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "cloud",
+      "label": "GitHub Actions",
+      "sublabel": "build-push, amd64+arm64",
+      "pos": [
+        500,
+        690
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": ".github/workflows/build-push.yml",
+          "line": 1,
+          "end_line": 41,
+          "label": "workflow"
+        },
+        {
+          "path": "Dockerfile",
+          "line": 1,
+          "end_line": 22,
+          "label": "distroless image"
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "type": "cloud",
+      "label": "GHCR image",
+      "sublabel": "ghcr.io/leobip/mldash",
+      "pos": [
+        770,
+        690
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": ".github/workflows/build-push.yml",
+          "line": 25,
+          "end_line": 41,
+          "label": "login + push"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "mldash process (single Go binary, cmd/server)",
+      "wraps": [
+        "http",
+        "tmpl",
+        "store",
+        "nodes_ref",
+        "podnodes",
+        "workloads",
+        "nb_informer",
+        "quota_ref",
+        "bootstrap"
+      ],
+      "pad": 20
+    },
+    {
+      "kind": "region",
+      "label": "Build and publish (GitHub)",
+      "wraps": [
+        "ci",
+        "registry"
+      ],
+      "pad": 20
+    }
+  ],
+  "connections": [
+    {
+      "id": "c_req",
+      "from": "user",
+      "to": "http",
+      "label": "HTTP GET",
+      "variant": "emphasis"
+    },
+    {
+      "id": "c_resp",
+      "from": "http",
+      "to": "user",
+      "label": "HTML / JSON"
+    },
+    {
+      "id": "c_render",
+      "from": "http",
+      "to": "tmpl",
+      "label": "render"
+    },
+    {
+      "id": "c_read",
+      "from": "http",
+      "to": "store",
+      "label": "read"
+    },
+    {
+      "id": "w_nodes",
+      "from": "nodes_ref",
+      "to": "store",
+      "label": "SetNode"
+    },
+    {
+      "id": "w_podnodes",
+      "from": "podnodes",
+      "to": "store",
+      "label": "SetPodNode"
+    },
+    {
+      "id": "w_workloads",
+      "from": "workloads",
+      "to": "store",
+      "label": "SetWorkload"
+    },
+    {
+      "id": "w_nb",
+      "from": "nb_informer",
+      "to": "store",
+      "label": "SetNotebook"
+    },
+    {
+      "id": "w_quota",
+      "from": "quota_ref",
+      "to": "store",
+      "label": "SetQuota"
+    },
+    {
+      "id": "k_nodes",
+      "from": "nodes_ref",
+      "to": "kube_api",
+      "label": "list nodes, pods"
+    },
+    {
+      "id": "k_podnodes",
+      "from": "podnodes",
+      "to": "kube_api",
+      "label": "list ns, pods"
+    },
+    {
+      "id": "k_workloads",
+      "from": "workloads",
+      "to": "kube_api",
+      "label": "list pods"
+    },
+    {
+      "id": "k_nb",
+      "from": "nb_informer",
+      "to": "kube_api",
+      "label": "watch notebooks"
+    },
+    {
+      "id": "k_quota",
+      "from": "quota_ref",
+      "to": "kube_api",
+      "label": "list quotas"
+    },
+    {
+      "id": "c_rbac",
+      "from": "rbac",
+      "to": "kube_api",
+      "label": "read-only grant",
+      "variant": "security"
+    },
+    {
+      "id": "b_http",
+      "from": "bootstrap",
+      "to": "http",
+      "label": "wires router"
+    },
+    {
+      "id": "b_store",
+      "from": "bootstrap",
+      "to": "store",
+      "label": "NewStore"
+    },
+    {
+      "id": "c_push",
+      "from": "ci",
+      "to": "registry",
+      "label": "push image"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Overview",
+      "items": [
+        "One Go binary: collectors fill an in-memory Store; the HTTP layer renders a server-side dashboard and a JSON API from it",
+        "Reads only: ClusterRole grants list/get/watch, no write verbs",
+        "A page request never calls the cluster; the browser reloads every 30s via meta refresh"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Verified in source",
+      "items": [
+        "Notebooks: dynamic informer on kubeflow.org/v1 (push). Nodes, pods, quotas: List every 30s",
+        "Quota refresher starts after the notebook cache syncs and reads notebook namespaces from the Store",
+        "Filters are plain GET forms, no JavaScript; JSON endpoints are unfiltered",
+        "CI pushes a multi-arch image to ghcr.io on main, dev and tags; runtime image is distroless nonroot"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Code gaps",
+      "items": [
+        "UpdatedAt is the render time, not data age; a failed refresh only logs and keeps old data",
+        "Store has no delete for pod-node or quota entries, so stale namespaces and pods stay",
+        "Node and workload refreshers each list all pods cluster-wide every 30s; no shared informer",
+        "Tests cover format, nodes and notebooks only; CI builds the image and does not run go test",
+        "/health always returns 200, with no readiness tied to cache sync"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Unknown / not in repo",
+      "items": [
+        "No Deployment, Service or Ingress here (deploy/ holds only rbac.yaml); where it runs is not shown",
+        "No authentication or TLS in the HTTP server code; any protection would sit outside this repo",
+        "Roadmap (README) still lists Deployment and Service examples as future work"
+      ]
+    }
+  ]
+}
